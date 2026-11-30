@@ -146,6 +146,9 @@ namespace Tooded_EFCore.Migrations
                     b.Property<int>("KategooriaId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Kirjeldus")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Kogus")
                         .HasColumnType("INTEGER");
 

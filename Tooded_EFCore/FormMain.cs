@@ -3,6 +3,7 @@ namespace Tooded_EFCore;
 public partial class FormMain : Form
 {
     private readonly Button btnTooted = new(), btnPood = new(), btnArve = new(), btnOstud = new();
+    private readonly Label lblLaoseis = new();
 
     public FormMain()
     {
@@ -15,10 +16,23 @@ public partial class FormMain : Form
         SeaNupp(btnArve, "Ostukorv ja arve", 130, (s, e) => Ava(new ArveForm()));
         SeaNupp(btnOstud, "Ostude ajalugu", 180, (s, e) => Ava(new OstudForm()));
 
-        Controls.AddRange(new Control[] { btnTooted, btnPood, btnArve, btnOstud });
+        lblLaoseis.SetBounds(30, 226, 200, 18);
+        Controls.AddRange(new Control[] { btnTooted, btnPood, btnArve, btnOstud, lblLaoseis });
 
         btnTooted.Enabled = AktiivneKasutaja.OnAdmin;
         Text = $"Peamenüü – {AktiivneKasutaja.Nimi}";
+
+        UuendaLaoMarget();
+    }
+
+ 
+    private void UuendaLaoMarget()
+    {
+        if (!AktiivneKasutaja.OnAdmin) return;
+
+        using var db = new ToodedContext();
+        int vahe = db.Toodetabel.Count(t => t.Kogus < 3);
+        lblLaoseis.Text = vahe == 0 ? "Laoseis on korras." : $"Väike laoseis: {vahe} toodet";
     }
 
     private void SeaNupp(Button nupp, string tekst, int y, EventHandler kasitleja)
@@ -28,9 +42,11 @@ public partial class FormMain : Form
         nupp.Click += kasitleja;
     }
 
-    private static void Ava(Form vorm)
+    private void Ava(Form vorm)
     {
-        using (vorm)          // vorm vabastatakse pärast sulgemist
+        using (vorm)         
             vorm.ShowDialog();
+
+        UuendaLaoMarget(); 
     }
 }

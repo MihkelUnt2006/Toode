@@ -7,9 +7,11 @@ public partial class Form2 : Form
 {
     private readonly ToodedContext _db = new();
     private string? valitudPilt;   // uue pildi täistee; null = pilti ei vahetata
-
+    private const int VaikeLaoseis = 3;
+    private readonly Label lblLaoseis = new();
     private readonly DataGridView dataGridViewTooted = new();
     private readonly TextBox txtNimetus = new(), txtKogus = new(), txtHind = new();
+    private readonly TextBox txtKirjeldus = new();
     private readonly ComboBox comboKategooria = new();
     private readonly PictureBox picturePilt = new();
     private readonly Button btnValiPilt = new(), btnLisa = new(), btnUuenda = new(),
@@ -24,15 +26,39 @@ public partial class Form2 : Form
 
         if (!AktiivneKasutaja.OnAdmin)
             btnLisa.Enabled = btnUuenda.Enabled = btnKustuta.Enabled = btnValiPilt.Enabled = false;
+        else
+            NaitaLaoHoiatus(true);
     }
 
-    // ---------- Kasutajaliides ----------
+    
+    private void NaitaLaoHoiatus(bool teade)
+    {
+        var vahe = _db.Toodetabel
+            .AsNoTracking()
+            .Where(t => t.Kogus < VaikeLaoseis)
+            .OrderBy(t => t.Toodenimetus)
+            .ToList();
+
+        lblLaoseis.Text = vahe.Count == 0
+            ? "Laoseis on korras."
+            : $"Väike laoseis: {vahe.Count} toodet";
+
+        if (!teade || vahe.Count == 0) return;
+
+        string nimekiri = string.Join("\n", vahe.Take(10).Select(t => $"{t.Toodenimetus} – {t.Kogus} tk"));
+        if (vahe.Count > 10) nimekiri += $"\n… ja veel {vahe.Count - 10}";
+        MessageBox.Show($"Hoiatus: laos on alla {VaikeLaoseis} tk:\n\n{nimekiri}", "Väike laoseis");
+    }
+    
     private void LooLiides()
     {
         Text = "Toodete haldus";
         ClientSize = new Size(860, 560);
 
-        dataGridViewTooted.SetBounds(12, 12, 600, 530);
+        dataGridViewTooted.SetBounds(12, 12, 600, 475);
+        txtKirjeldus.SetBounds(12, 495, 600, 47);
+        txtKirjeldus.Multiline = true;
+        txtKirjeldus.PlaceholderText = "Toote kirjeldus (pole kohustuslik)";
         dataGridViewTooted.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dataGridViewTooted.MultiSelect = false;
         dataGridViewTooted.ReadOnly = true;
@@ -55,8 +81,11 @@ public partial class Form2 : Form
         SeaNupp(btnKustuta, "Kustuta", 456, btnKustuta_Click);
         SeaNupp(btnTyhjenda, "Tühjenda väljad", 506, (s, e) => TyhjendaVorm());
 
+        lblLaoseis.SetBounds(630, 541, 220, 16);
+
         Controls.AddRange(new Control[] { dataGridViewTooted, txtNimetus, txtKogus, txtHind,
-            comboKategooria, picturePilt, btnValiPilt, btnLisa, btnUuenda, btnKustuta, btnTyhjenda });
+            comboKategooria, picturePilt, btnValiPilt, btnLisa, btnUuenda, btnKustuta, btnTyhjenda, txtKirjeldus,
+            lblLaoseis });
     }
 
     private void SeaNupp(Button nupp, string tekst, int y, EventHandler kasitleja)
@@ -66,7 +95,7 @@ public partial class Form2 : Form
         nupp.Click += kasitleja;
     }
 
-    // ---------- Andmete laadimine ----------
+
     private void LaeKategooriad()
     {
         comboKategooria.DataSource = _db.Kategooriatabel.OrderBy(k => k.Kategooria_nimetus).ToList();
@@ -83,16 +112,18 @@ public partial class Form2 : Form
                 t.Toodenimetus,
                 t.Kogus,
                 t.Hind,
-                t.KategooriaId,                          // vajalik ComboBoxi jaoks
+                t.KategooriaId,                          
                 Kategooria = t.Kategooria.Kategooria_nimetus,
+                t.Kirjeldus,
                 t.Pilt
             })
             .ToList();
 
         dataGridViewTooted.Columns["KategooriaId"]!.Visible = false;
+        dataGridViewTooted.Columns["Kirjeldus"]!.Visible = false;
     }
 
-    // ---------- Pildi valimine ----------
+
     private void btnValiPilt_Click(object? sender, EventArgs e)
     {
         using var ofd = new OpenFileDialog { Filter = "Pildid|*.jpg;*.jpeg;*.png" };
@@ -103,8 +134,6 @@ public partial class Form2 : Form
         picturePilt.Image = new Bitmap(ajutine);
     }
 
-    // ---------- Vormi andmete kontroll ----------
-    // Täidab toote väljad vormilt. Tagastab false, kui midagi on valesti.
     private bool LoeVorm(Toode toode)
     {
         if (string.IsNullOrWhiteSpace(txtNimetus.Text))
@@ -125,6 +154,7 @@ public partial class Form2 : Form
         toode.Kogus = kogus;
         toode.Hind = hind;
         toode.KategooriaId = kategooriaId;
+        toode.Kirjeldus = string.IsNullOrWhiteSpace(txtKirjeldus.Text) ? null : txtKirjeldus.Text.Trim();
 
         if (valitudPilt != null)   // valiti uus pilt
         {

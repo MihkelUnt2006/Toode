@@ -11,7 +11,9 @@ public class Toode
     [Precision(10, 2)]
     public decimal Hind { get; set; }
 
-    public string? Pilt { get; set; }   // ? = pilt ei ole kohustuslik
+    public string? Pilt { get; set; }
+
+    public string? Kirjeldus { get; set; }
 
     public int KategooriaId { get; set; }
     public Kategooria Kategooria { get; set; } = null!;
