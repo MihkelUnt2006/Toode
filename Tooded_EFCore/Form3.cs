@@ -168,7 +168,8 @@ public partial class Form3 : Form
         };
 
         pilt.Click += (s, e) =>
-            MessageBox.Show($"{t.Toodenimetus}\nHind: {t.Hind:F2} €\nLaos: {t.Kogus} tk");
+        MessageBox.Show($"{t.Toodenimetus}\nHind: {t.Hind:F2} €\nLaos: {t.Kogus} tk" +
+        (string.IsNullOrWhiteSpace(t.Kirjeldus) ? "" : $"\n\n{t.Kirjeldus}"));
 
         kaart.Controls.AddRange(new Control[] { pilt, silt, kogus, nupp });
         return kaart;

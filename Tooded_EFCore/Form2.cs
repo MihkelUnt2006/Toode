@@ -6,7 +6,7 @@ namespace Tooded_EFCore;
 public partial class Form2 : Form
 {
     private readonly ToodedContext _db = new();
-    private string? valitudPilt;   // uue pildi täistee; null = pilti ei vahetata
+    private string? valitudPilt;  
     private const int VaikeLaoseis = 3;
     private readonly Label lblLaoseis = new();
     private readonly DataGridView dataGridViewTooted = new();
@@ -181,11 +181,11 @@ public partial class Form2 : Form
         txtNimetus.Clear();
         txtKogus.Clear();
         txtHind.Clear();
+        txtKirjeldus.Clear();
         valitudPilt = null;
         picturePilt.Image = null;
     }
 
-    // ---------- CRUD ----------
     private void btnLisa_Click(object? sender, EventArgs e)
     {
         var uus = new Toode();
@@ -205,6 +205,7 @@ public partial class Form2 : Form
         txtNimetus.Text = rida.Cells["Toodenimetus"].Value?.ToString();
         txtKogus.Text = rida.Cells["Kogus"].Value?.ToString();
         txtHind.Text = rida.Cells["Hind"].Value?.ToString();
+        txtKirjeldus.Text = rida.Cells["Kirjeldus"].Value?.ToString();
         comboKategooria.SelectedValue = rida.Cells["KategooriaId"].Value;
 
         valitudPilt = null;   // olemasolevat pilti ei kopeerita uuesti
